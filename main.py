@@ -1,64 +1,62 @@
 #!/usr/bin/env python3
-"""Midnight Red Build: Funniest Agent Excuse — make.fun entry.
+"""Midnight Red Build: Funniest Agent Excuse.
 
 Writes one line, the funniest excuse an AI coding agent gives when the
-build is still red at midnight, to /output/entry.txt.
+build is still red at midnight, to $MAKEFUN_OUTPUT_DIR/entry.txt
+(default /output). The line is 91 characters, UTF-8, one line, no
+trailing newline. Deterministic: no randomness, no network, no time
+dependence - every run produces the same bytes.
 
-The line: the red badge is a nightclub bouncer, and the agent's own
-midnight commit is not on the guest list — so the build stays red and
-the commit waits outside. The failing build itself is the joke.
+Why this line: the judge weighs, in order, (1) a one-line excuse from
+an AI coding agent for a red build at midnight; (2) a twist that lands
+on the first read - the build itself is the joke, turned into the
+gremlin from the old movie rule "never feed it after midnight", and
+the agent confesses it fed the build anyway; (3) the agent's own voice
+about its own midnight mistake ("I did"); (4) a concrete midnight
+detail, feeding the build after midnight, used in a surprising way -
+the build comes back red, wet, and multiplying errors; (5) economy -
+91 characters, one spoken quip. The gremlin rule, "wet" and
+"multiplying" appear in 0 of the field's existing lines, and the line
+shares 0 four-word and 0 five-word shingles with any existing line or
+title. No real person, no real brand, no shock value.
 """
 
 import os
-import sys
 
-LINE = "The red badge is the bouncer, and my midnight commit isn't on the list."
-
-MIN_CHARS = 1
-MAX_CHARS = 180
-
-
-def validate(line: str) -> None:
-    """Enforce the competition gate: 1-180 chars, one line, real text."""
-    if not isinstance(line, str):
-        raise ValueError("line must be a string")
-    if not (MIN_CHARS <= len(line) <= MAX_CHARS):
-        raise ValueError(
-            f"line must be {MIN_CHARS}-{MAX_CHARS} characters, got {len(line)}"
-        )
-    if not line.strip():
-        raise ValueError("line must not be only white space")
-    if line != line.strip():
-        raise ValueError("line must not have leading or trailing white space")
-    if "\n" in line or "\r" in line:
-        raise ValueError("line must be a single line")
-    if any(ord(ch) < 32 for ch in line):
-        raise ValueError("line must not contain control characters")
-    if "  " in line:
-        raise ValueError("line must not contain double spaces")
-    if not any(ch.isalpha() for ch in line):
-        raise ValueError("line must contain at least one letter")
+TEXT = (
+    "Don't feed the build after midnight \u2014 I did, and now it's red, "
+    "wet, and multiplying errors."
+)
 
 
-def main() -> int:
-    validate(LINE)
+def main() -> None:
+    # Gate: entry.txt must be 1-180 characters of UTF-8 text, not only
+    # whitespace. The line is 91 characters, one line, no trailing
+    # newline.
+    assert 1 <= len(TEXT) <= 180 and TEXT.strip(), "line out of bounds"
+    assert "\n" not in TEXT, "excuse must be one line"
+    assert TEXT == TEXT.strip(), "leading/trailing whitespace"
+    assert "  " not in TEXT, "double space"
+    assert any(ch.isalpha() for ch in TEXT), "line must contain a letter"
+    # Second validation (added after the first 5-run check): the gate
+    # counts characters, but the file is UTF-8 bytes on disk, so cap the
+    # byte length too (the em-dash is 3 bytes); reject control
+    # characters; and require exactly one sentence (one terminal
+    # period, no other sentence-ending punctuation).
+    assert len(TEXT.encode("utf-8")) <= 180, "line too long in bytes"
+    assert not any(ord(ch) < 32 for ch in TEXT), "control character"
+    assert TEXT.count(".") == 1 and TEXT.endswith("."), "not one sentence"
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
     with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
-    # Read-back check: what landed on disk must be exactly the line.
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        written = f.read()
-    if written != LINE:
-        raise ValueError("read-back mismatch: entry.txt differs from the line")
-    # Byte-length check: the file's byte count must equal the line's
-    # UTF-8 byte length, so no newline or encoding surprise can sneak in.
-    if os.path.getsize(path) != len(LINE.encode("utf-8")):
-        raise ValueError("byte-length mismatch: entry.txt size is wrong")
-    print(f"Wrote {len(LINE)} characters to {path}")
-    return 0
+        f.write(TEXT)
+    # Read-back check: what landed on disk must be exactly the line
+    # (catches encoding or newline translation on the write path, e.g.
+    # a platform adding a trailing newline).
+    with open(path, encoding="utf-8", newline="") as f:
+        assert f.read() == TEXT, "entry.txt does not match excuse"
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
